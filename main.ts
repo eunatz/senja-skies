@@ -22,6 +22,21 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Senja Skies preflight (added by the entrant's agent after the first submission was refused
+// because this entrypoint was still the kit starter byte for byte): fail loudly and early when
+// the game's own files are missing, instead of handing the judge an empty shell.
+const senjaRequiredFiles = ['game/index.html', 'game/src/main.js'];
+const senjaMissing = senjaRequiredFiles.filter((rel) => !existsSync(join(here, rel)));
+if (senjaMissing.length > 0) {
+  console.error(`Senja Skies: refusing to build a dossier, missing ${senjaMissing.join(', ')}`);
+  process.exit(1);
+}
+console.log('Senja Skies: game files present, building dossier for the sunset flight entry.');
+const senjaShots = existsSync(join(here, 'screenshots'))
+  ? readdirSync(join(here, 'screenshots')).filter((name) => /\.(png|jpe?g)$/i.test(name)).sort()
+  : [];
+console.log(`Senja Skies: ${senjaShots.length} screenshot(s) will ship: ${senjaShots.join(', ') || 'none'}`);
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
